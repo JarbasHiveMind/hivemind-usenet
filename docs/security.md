@@ -1,82 +1,46 @@
-# Security model
+# Security
+<!-- agent-hint
+covers: what protects a message and what the transport cannot do
+source: hivemind_usenet/carrier.py, hivemind_usenet/bridge.py
+generated: no
+verify: grep -q 'CHUNK_SIZE = 6_000' hivemind_usenet/carrier.py && grep -q '/tmp/hivemind_usenet' hivemind_usenet/wormhole.py && grep -q '/tmp/' docs/security.md
+see: reference.md
+-->
 
-hivemind-usenet stacks two independent crypto layers. Understanding the split is
-the key to reasoning about what is protected and against whom.
+This page states what protects a message and where the transport stops.
 
-```
-┌─ HiveMind session (end-to-end) ─────────────────────────────┐
-│  HELLO / HANDSHAKE  →  AES-GCM (or ChaCha20-Poly1305) session│
-│  the same handshake the WebSocket transport uses, unchanged  │
-└──────────────────────────────────────────────────────────────┘
-                          ▲ rides on top of ▼
-┌─ Usenet carrier (transport, per article) ───────────────────┐
-│  PGP encryption to the peer's public key                     │
-│  hSub addressing (hashed subject, shared passphrase)         │
-└──────────────────────────────────────────────────────────────┘
-                          ▲ posted to ▼
-                   alt.anonymous.messages
-```
+**This transport does not carry a HiveMind session.** With hivemind-core 5.4.1a1 and hivemind-bus-client 1.3.4a1, the satellite handshake never completes and the server cannot send ([issue 19](https://github.com/JarbasHiveMind/hivemind-usenet/issues/19)). The bridge answers each question with an error text ([issue 20](https://github.com/JarbasHiveMind/hivemind-usenet/issues/20)).
 
-## Layer 1: Usenet carrier (transport)
+## Layers
 
-The carrier is the analogue of TLS for a WebSocket. Each article is:
+- **PGP.** Each frame is encrypted to the public key of the receiver.
+- **hSub.** The subject is a salted hash of the passphrase. A reader without the passphrase cannot tell which messages are for you.
 
-- **Encrypted with PGP** to the recipient's RSA public key (through
-  `remailers.keys.Credentials`, RSA-4096 by default). Only the holder of the
-  matching private key can decrypt it.
-- **Addressed with hSub**: the subject line is `create_hsub(peer_secret)`, a
-  hash of a shared passphrase. A receiver keeps only articles where
-  `match_hsub(subject, my_secret)` is true. The recipient stays *unlinkable*.
-  To any third party the subject is opaque, and only a holder of the secret
-  can tell which articles are theirs.
+No HiveMind encryption is under these layers, because no session starts.
 
-hSub is **symmetric shared-secret**: both peers must agree on the passphrase
-and exchange PGP public keys out of band before the first post. There is no
-in-band key exchange in v1.
+## Keys
 
-## Layer 2: HiveMind session (end-to-end)
+The default key path is under `/tmp`, for example `/tmp/hivemind_usenet_wormhole.asc`. The private key has no passphrase, and the file is readable by other users under the usual umask. Set `key_path` to a private folder and run `chmod 600` on the file ([issue 22](https://github.com/JarbasHiveMind/hivemind-usenet/issues/22)).
 
-The HiveMind handshake and AES session key negotiation ride on top of the
-carrier *unchanged* from the WebSocket transport. HELLO and HANDSHAKE are
-ordinary `HiveMessage`s, serialized, chunked, PGP-encrypted, and posted like
-any other payload. Once the handshake completes, hivemind-core AES-encrypts
-every bus message **before** it reaches the carrier. So even an attacker who
-defeats the PGP layer, or a future bug in it, still faces the HiveMind session
-cipher.
+## One direction that does pass
 
-The `test_payload_is_encrypted_on_the_wire` end-to-end test asserts exactly
-this. A known plaintext marker placed in a bus utterance never appears in any
-article held by the (faked) news server.
+The wormhole gives its peer the key `usenet-peer`, or `peer_id`. If the server has a client with that access key, hivemind-core accepts the satellite bus messages that its rules allow. No password or handshake is checked, and no reply reaches the satellite. Do not create such a client.
 
-## Threat model: what each layer buys you
+## The bridge
 
-| Adversary | Mitigation |
-|-----------|------------|
-| Passive newsgroup reader | PGP hides content. hSub hides the recipient. |
-| News server operator | The same protection applies: the operator sees opaque ciphertext under opaque subjects. |
-| Defeats or strips the PGP layer | The HiveMind AES session still protects bus payloads. |
-| Wants to inject a forged bus message | The HiveMind handshake authenticates the session. ACLs (`allowed_types`) gate what a satellite may inject. |
-| Network-level observer of your IP | You only ever talk to a public news server, with no direct peer connection, no shared IP, and no registered account on anon-post servers. |
+A post under the code word becomes an utterance. All posters share one session, because the bridge gives no sender name. Anyone with the code word can ask. Without `--key-path` the bridge reads clear text, and a subject that equals the code word matches too.
 
-What it does **not** give you: low latency, delivery guarantees, or resistance
-to traffic analysis of *volume and timing* on the newsgroup. Treat it as a
-covert, control-plane, or fallback link.
+## What this transport cannot do
 
-## Python 3.12 ceiling: why
-
-The package is capped at `requires-python = ">=3.10,<3.13"`, and the CI matrix
-covers `3.10 / 3.11 / 3.12`.
-
-The carrier's PGP crypto comes from `remailers`, which depends on **PGPy**.
-PGPy imports the standard-library **`imghdr`** module, and `imghdr` was
-**removed in Python 3.13** (PEP 594). On 3.13+ the import fails at load time,
-so the whole carrier is unusable.
-
-The cap is therefore a hard transitive constraint, not a policy choice.
-Supporting 3.13+ would require migrating off PGPy, which is out of scope for
-this repo. The `license_check` and `pip_audit` CI jobs are pinned to Python
-3.12 and exclude the git-installed `usenet`, `remailers`, and self packages so
-they stay green under the same ceiling.
+- It does not complete a HiveMind handshake, so no Noise session protects a message.
+- The server cannot send a message to the satellite.
+- It does not sign frames. A message proves that the sender has the public key and the passphrase, not who the sender is.
+- It does not resend a lost frame. A message with a missing frame never completes.
+- It is slow: each node polls, and the default interval is 30 seconds (60 for the bridge).
+- It does not use TLS. The NNTP connection is plain, so the network sees which server and group you use.
+- It reads only the latest `poll_limit` articles (200) of the group. In a busy group, an article can pass between two polls.
+- After one failed connection to the news server, the server object stays unused until a restart.
+- It does not delete articles. They stay public as long as the server keeps them.
 
 ---
-[← Configuration](configuration.md) · [Home](index.md) · [Examples →](examples.md)
+[← Connect a client](connect.md) · [Home](index.md) · [Reference →](reference.md)
