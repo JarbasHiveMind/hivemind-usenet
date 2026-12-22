@@ -21,6 +21,7 @@ from typing import Any, Callable, Dict, Optional
 from ovos_utils.log import LOG
 
 from hivemind_bus_client.client import HiveMessageBusClient
+from hivemind_bus_client.identity import NodeIdentity
 from hivemind_bus_client.message import HiveMessage, HiveMessageType
 
 from remailers.keys import Credentials
@@ -147,6 +148,7 @@ class UsenetBridge(threading.Thread):
                 password=self.hive_password,
                 host=self.hive_host,
                 port=self.hive_port,
+                identity=NodeIdentity(app_name="usenet-bridge"),
             )
             self._hm_client.connect()
         return self._hm_client
