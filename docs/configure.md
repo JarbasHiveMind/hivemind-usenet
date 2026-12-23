@@ -7,13 +7,19 @@ verify: python3 -c "import re,json,sys;s=open('hivemind_usenet/wormhole.py').rea
 see: connect.md
 -->
 
-This page shows the two server surfaces: the wormhole plugin of hivemind-core, and the bridge.
+This page shows how to set up the wormhole plugin of hivemind-core, and the bridge.
 
-**This transport does not carry a HiveMind session.** With hivemind-core 5.4.1a1 and hivemind-bus-client 1.3.4a1, the satellite handshake never completes and the server cannot send ([issue 19](https://github.com/JarbasHiveMind/hivemind-usenet/issues/19)). The bridge answers each question with an error text ([issue 20](https://github.com/JarbasHiveMind/hivemind-usenet/issues/20)).
+**This transport does not carry a HiveMind session.** With hivemind-core 5, the satellite handshake never completes and the server cannot send ([issue 19](https://github.com/JarbasHiveMind/hivemind-usenet/issues/19)). The bridge answers each question with an error text ([issue 20](https://github.com/JarbasHiveMind/hivemind-usenet/issues/20)).
 
 ## Wormhole in hivemind-core
 
-The wormhole links the server to one peer. The file is `~/.config/hivemind-core/server.json`.
+The wormhole links the server to one peer. Install the package into the environment of hivemind-core, with Python 3.11 or 3.12:
+
+```bash
+uv pip install --prerelease=allow hivemind-usenet
+```
+
+The plugin name is `hivemind-usenet-wormhole`, in the entry-point group `hivemind.network.protocol`. Enable it in `~/.config/hivemind-core/server.json`:
 
 ```json
 {
@@ -33,6 +39,10 @@ The wormhole links the server to one peer. The file is `~/.config/hivemind-core/
 
 `my_secret` is the passphrase that the server reads with. `peer_secret` is the passphrase that it sends with. The other node has the two in reverse. Start the server with `hivemind-core listen`. To keep the WebSocket transport, leave its `hivemind-websocket-plugin` key in the block.
 
+The wormhole makes its PGP key at `key_path` when the file is missing. The folder must exist. To give the public key to the other node before the first start, run the command of the [README](../README.md#quickstart) with the path of `key_path`.
+
+The default news server is `paganini.bofh.team`, and `news.tcpreset.net` is a second one. The server list of the `usenet` package records that both accept posts to test groups with no account. Set `server_url` to change the server.
+
 The `hivemind-usenet-wormhole` command runs the wormhole without hivemind-core. It drops each message that it receives, so use the plugin.
 
 ## Bridge
@@ -46,12 +56,9 @@ hivemind-core add-client --name usenet-bridge --access-key my-key \
     --password 'correct-horse-battery-staple-42' --allow recognizer_loop:utterance
 ```
 
-The bridge pins the server key in the shared identity file. It does not create that file. Make it first:
+The bridge keeps its HiveMind identity and the pinned server key in `~/.config/hivemind/usenet-bridge/`. When that folder has no identity file and the shared `~/.config/hivemind/_identity.json` exists, the bridge uses the shared file. The flags below give the bridge its server address, access key and password.
 
-```bash
-hivemind-client --shared set-identity --key my-key \
-    --password 'correct-horse-battery-staple-42' --host 127.0.0.1 --port 5678
-```
+Start the bridge:
 
 ```bash
 hivemind-usenet-bridge \
@@ -60,7 +67,11 @@ hivemind-usenet-bridge \
     --hive-host 127.0.0.1 --hive-key my-key --hive-password 'correct-horse-battery-staple-42'
 ```
 
-The bridge reads articles under the code word and posts a reply. Give it `--key-path` and `--reply-pubkey`, so that the reply is encrypted. Without `--reply-pubkey`, the bridge posts the reply in clear text with the value of `--reply-secret` as the subject.
+`--my-secret` is the code word of the questions. `asker.asc` holds the public key of the person who asks.
+
+With `--key-path`, the bridge reads only carrier frames of kind `nl` that are encrypted to its key. Without `--key-path`, it reads clear text. The package has no command that posts a question. A program posts one with `UsenetCarrier.send` and `kind="nl"`.
+
+Give the bridge `--key-path` and `--reply-pubkey`, so that the reply is encrypted. Without one of the two, the bridge posts the reply in clear text. The subject is then the value of `--reply-secret`, or `hivemind-reply` when you give none.
 
 ---
 [Home](index.md) · [Connect a client →](connect.md)

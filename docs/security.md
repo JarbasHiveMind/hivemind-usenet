@@ -9,26 +9,28 @@ see: reference.md
 
 This page states what protects a message and where the transport stops.
 
-**This transport does not carry a HiveMind session.** With hivemind-core 5.4.1a1 and hivemind-bus-client 1.3.4a1, the satellite handshake never completes and the server cannot send ([issue 19](https://github.com/JarbasHiveMind/hivemind-usenet/issues/19)). The bridge answers each question with an error text ([issue 20](https://github.com/JarbasHiveMind/hivemind-usenet/issues/20)).
+**This transport does not carry a HiveMind session.** With hivemind-core 5, the satellite handshake never completes and the server cannot send ([issue 19](https://github.com/JarbasHiveMind/hivemind-usenet/issues/19)). The bridge answers each question with an error text ([issue 20](https://github.com/JarbasHiveMind/hivemind-usenet/issues/20)).
 
 ## Layers
 
-- **PGP.** Each frame is encrypted to the public key of the receiver.
-- **hSub.** The subject is a salted hash of the passphrase. A reader without the passphrase cannot tell which messages are for you.
+- **PGP.** The carrier encrypts each frame to the public key of the receiver. The PGP message names the key ID of the receiver, so a reader can group the articles of one receiver.
+- **hSub.** The subject is a salted hash of the passphrase, so it does not show the passphrase. A reader can test a guess against it. Use a long passphrase.
 
-No HiveMind encryption is under these layers, because no session starts.
+No HiveMind encryption protects a message, because no session starts.
 
 ## Keys
 
-The default key path is under `/tmp`, for example `/tmp/hivemind_usenet_wormhole.asc`. The private key has no passphrase, and the file is readable by other users under the usual umask. Set `key_path` to a private folder and run `chmod 600` on the file ([issue 22](https://github.com/JarbasHiveMind/hivemind-usenet/issues/22)).
+The default key paths are `/tmp/hivemind_usenet_wormhole.asc` for the wormhole and `/tmp/hivemind_usenet_client.asc` for the client. The private key has no passphrase. With umask 022, other users of the machine can read the file. Set `key_path` to a private folder and run `chmod 600` on the file ([issue 22](https://github.com/JarbasHiveMind/hivemind-usenet/issues/22)).
 
-## One direction that does pass
+## The peer access key
 
-The wormhole gives its peer the key `usenet-peer`, or `peer_id`. If the server has a client with that access key, hivemind-core accepts the satellite bus messages that its rules allow. No password or handshake is checked, and no reply reaches the satellite. Do not create such a client.
+Do not add a client to the server with the access key `usenet-peer`, or with the value of `peer_id`. The wormhole does not run the HiveMind handshake.
 
 ## The bridge
 
-A post under the code word becomes an utterance. All posters share one session, because the bridge gives no sender name. Anyone with the code word can ask. Without `--key-path` the bridge reads clear text, and a subject that equals the code word matches too.
+A post under the code word becomes an utterance. All posters share one session, because the bridge gives no sender name.
+
+With `--key-path`, a person who has the code word and the public key of the bridge can ask. Without `--key-path`, the code word is enough. The bridge then reads clear text, and a subject that equals the code word matches too. In this mode the bridge keeps no list of the posts that it handled. It handles the same post again at each poll, while the post is among the latest 200 articles.
 
 ## What this transport cannot do
 
@@ -36,6 +38,7 @@ A post under the code word becomes an utterance. All posters share one session, 
 - The server cannot send a message to the satellite.
 - It does not sign frames. A message proves that the sender has the public key and the passphrase, not who the sender is.
 - It does not resend a lost frame. A message with a missing frame never completes.
+- It keeps the list of received frames in memory only. After a restart, the carrier reads the matching frames in the poll window again.
 - It is slow: each node polls, and the default interval is 30 seconds (60 for the bridge).
 - It does not use TLS. The NNTP connection is plain, so the network sees which server and group you use.
 - It reads only the latest `poll_limit` articles (200) of the group. In a busy group, an article can pass between two polls.

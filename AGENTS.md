@@ -10,7 +10,8 @@ A HiveMind transport over a Usenet newsgroup: a carrier, a server plugin, a sate
 | `hivemind_usenet/wormhole.py` | the `NetworkProtocol` plugin `hivemind-usenet-wormhole` |
 | `hivemind_usenet/client.py` | the satellite client |
 | `hivemind_usenet/bridge.py` | the text bridge |
-| `tests/` | offline tests with a stub network |
+| `tests/` | tests with a stub news server |
+| `examples/` | scripts that need a live news server |
 | `docs/` | user pages, start at `docs/index.md` |
 
 ## Setup and test
@@ -18,7 +19,7 @@ A HiveMind transport over a Usenet newsgroup: a carrier, a server plugin, a sate
 ```bash
 uv venv --python 3.12
 uv pip install --prerelease=allow -e ".[test]"
-uv run pytest tests/
+uv run --no-project pytest tests/
 ```
 
 ## Rules
@@ -26,4 +27,5 @@ uv run pytest tests/
 - Keep the Python cap `<3.13`. PGPy imports `imghdr`, which Python 3.13 removed.
 - `my_secret` is the passphrase a node reads with, `peer_secret` or `hub_secret` the one it sends with. A rename can swap the directions.
 - The bridge sends the server answer unchanged; its error text is the only text of its own.
-- No test may use the network.
+- No test may contact a news server or another host outside the machine.
+- The release workflow writes `hivemind_usenet/version.py`. Do not edit it.

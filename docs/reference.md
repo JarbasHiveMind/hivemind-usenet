@@ -25,7 +25,7 @@ This page lists the settings, the commands and the frame format.
 
 ## Client keys
 
-The client takes `my_secret`, `hub_secret`, `hub_pubkey`, `key_path`, `server_url`, `group`, `poll_seconds` (30) and `poll_limit` (200). A keyword argument of the constructor has priority over the `config` dictionary.
+`HiveMindUsenetClient` takes `my_secret`, `hub_secret`, `hub_pubkey`, `key_path`, `server_url`, `group`, `poll_seconds` and `poll_limit`. A keyword argument of the constructor has priority over the `config` dictionary. `key_path` defaults to `/tmp/hivemind_usenet_client.asc`. The last four keys of the list have the defaults of the wormhole.
 
 ## Commands
 
@@ -34,6 +34,10 @@ The client takes `my_secret`, `hub_secret`, `hub_pubkey`, `key_path`, `server_ur
 | `hivemind-usenet-wormhole` | `--config --my-secret --peer-secret --peer-pubkey --key-path --server-url --group --poll-seconds` |
 | `hivemind-usenet-client` | `--config --my-secret --hub-secret --hub-pubkey --key-path --server-url --group --poll-seconds` |
 | `hivemind-usenet-bridge` | `--my-secret` (required), `--reply-secret --reply-pubkey --key-path --server-url --group --hive-host --hive-port --hive-key --hive-password --poll-seconds` |
+
+- `--peer-pubkey`, `--hub-pubkey` and `--reply-pubkey` take the path of a file that holds a public key. The keys `peer_pubkey` and `hub_pubkey` take the key text.
+- The wormhole and client commands always set `server_url`, `group` and `poll_seconds` from the flags or the flag defaults. These three values in a `--config` file have no effect.
+- The bridge defaults are `--hive-host 127.0.0.1`, `--hive-port 5678` and `--poll-seconds 60`.
 
 ## Frame format
 
@@ -54,10 +58,10 @@ The receiver drops a repeated `(mid, seq)` pair and joins the message when all p
 ```bash
 uv venv --python 3.12
 uv pip install --prerelease=allow -e ".[test]"
-uv run pytest tests/
+uv run --no-project pytest tests/
 ```
 
-The tests replace the news server with a stub and use no network. The tests in `tests/e2e/` run a real server and client protocol over the real carrier. They do not use `UsenetWormhole`. The scripts in `examples/` need a live news server.
+No test contacts a news server: a stub replaces it. The tests in `tests/e2e/` run a real server and client protocol over the real carrier. They do not use `UsenetWormhole` or `HiveMindUsenetClient`. The scripts in `examples/` need a live news server.
 
 ---
 [← Security](security.md) · [Home](index.md)

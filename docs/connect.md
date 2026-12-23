@@ -9,11 +9,11 @@ see: security.md
 
 This page shows the key exchange and the satellite client.
 
-**This transport does not carry a HiveMind session.** With hivemind-core 5.4.1a1 and hivemind-bus-client 1.3.4a1, the satellite handshake never completes and the server cannot send ([issue 19](https://github.com/JarbasHiveMind/hivemind-usenet/issues/19)). The bridge answers each question with an error text ([issue 20](https://github.com/JarbasHiveMind/hivemind-usenet/issues/20)).
+**This transport does not carry a HiveMind session.** With hivemind-core 5, the satellite handshake never completes and the server cannot send ([issue 19](https://github.com/JarbasHiveMind/hivemind-usenet/issues/19)). The bridge answers each question with an error text ([issue 20](https://github.com/JarbasHiveMind/hivemind-usenet/issues/20)).
 
 ## Exchange keys first
 
-The two nodes agree on two passphrases, one for each direction, and exchange their PGP public keys by another channel. There is no key exchange inside the transport. Each node makes its key with the command of the [README](../README.md#quickstart).
+The two nodes agree on two passphrases, one for each direction, and exchange their PGP public keys by another channel. There is no key exchange inside the transport. The satellite and the server each make a key with the command of the [README](../README.md#quickstart). For the server, use the path of its [`key_path`](configure.md).
 
 ## The client
 
@@ -30,19 +30,18 @@ client = HiveMindUsenetClient(
 client.connect()
 client.start()
 print(client.wait_for_handshake(timeout=600))
+client.close()
 ```
 
-The names `hub_secret`, `hub_pubkey` are identifiers in the code. They mean the passphrase, key and address of the server.
+`server.asc` holds the public key that the server operator gives you. It is not the key file of the server.
 
-With hivemind-core 5.4.1a1 the last line prints `False`: the server sends no handshake. A run of the real server plugin and client over an in-memory stand-in for the network gives:
+The names `hub_secret` and `hub_pubkey` are identifiers in the code. They mean the passphrase and the key of the server.
 
-```text
-handshake completed: False
-frames on the fake network: 0
-connected peers on the server: []
-```
+The example passes no access key and no password. The client reads its HiveMind identity from `~/.config/hivemind/usenet-client/`. When that folder has no identity file and the shared `~/.config/hivemind/_identity.json` exists, the client reads the shared file. The handshake takes the password from this identity. The server does not use the access key of the identity: the wormhole sets it from `peer_id`.
 
-The package also has a `hivemind-usenet-client` command. It reads the identity from the shared identity file and prints nothing that a user can act on.
+The `print` line shows `False` after 600 seconds ([issue 19](https://github.com/JarbasHiveMind/hivemind-usenet/issues/19)). The wormhole does not call `handle_new_client` of hivemind-core, so the server sends no handshake offer. The client waits for that offer and posts nothing.
+
+The package also has a `hivemind-usenet-client` command. It connects and polls until you stop it. It has no flag to send a message. The [reference](reference.md#commands) lists its flags.
 
 ---
 [← Configure](configure.md) · [Home](index.md) · [Security →](security.md)

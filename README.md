@@ -7,9 +7,9 @@ verify: grep -q 'requires-python = ">=3.10,<3.13"' pyproject.toml && sed '1,/-->
 see: docs/index.md
 -->
 
-A HiveMind transport over a Usenet newsgroup, for nodes with no direct network path. The package has a server plugin (`hivemind-usenet-wormhole`), a satellite client and a bridge that reads plain text.
+A HiveMind transport over a Usenet newsgroup, for nodes with no direct network path. The package has a server plugin (`hivemind-usenet-wormhole`), a satellite client and a bridge for posts in natural language.
 
-**This transport does not carry a HiveMind session.** With hivemind-core 5.4.1a1 and hivemind-bus-client 1.3.4a1, the satellite handshake never completes and the server cannot send ([issue 19](https://github.com/JarbasHiveMind/hivemind-usenet/issues/19)). The bridge answers each question with an error text ([issue 20](https://github.com/JarbasHiveMind/hivemind-usenet/issues/20)).
+**This transport does not carry a HiveMind session.** With hivemind-core 5, the satellite handshake never completes and the server cannot send ([issue 19](https://github.com/JarbasHiveMind/hivemind-usenet/issues/19)). The bridge answers each question with an error text ([issue 20](https://github.com/JarbasHiveMind/hivemind-usenet/issues/20)).
 
 ## Install
 
@@ -18,7 +18,7 @@ uv venv --python 3.12
 uv pip install --prerelease=allow hivemind-usenet
 ```
 
-Python must be 3.11 or 3.12. The package needs a version below 3.13, and hivemind-core 5 needs 3.11 or later.
+Use Python 3.11 or 3.12. The package accepts Python 3.10 to 3.12, and hivemind-core 5 needs 3.11 or later. Each release of the package is a prerelease, so keep `--prerelease=allow`.
 
 ## Quickstart
 
@@ -29,12 +29,7 @@ uv run python -c "from remailers.keys import Credentials; print(Credentials('nod
 chmod 600 node.asc
 ```
 
-```text
------BEGIN PGP PUBLIC KEY BLOCK-----
-
-xsFNBGsqw/4BEADsTNxxD+/kEGjOKR5n/L4W5dj+BLIC0OFoCLO6E1r/anDG97PL
-...
-```
+The printed block starts with `-----BEGIN PGP PUBLIC KEY BLOCK-----`.
 
 ## Documentation
 
@@ -44,6 +39,7 @@ xsFNBGsqw/4BEADsTNxxD+/kEGjOKR5n/L4W5dj+BLIC0OFoCLO6E1r/anDG97PL
 | [Connect a client](docs/connect.md) | the satellite client and the key exchange |
 | [Security](docs/security.md) | what protects a message, and what the transport cannot do |
 | [Reference](docs/reference.md) | each option, key and the frame format |
+| [HiveMind transports](https://jarbashivemind.github.io/HiveMind-community-docs/server/transports/) | the other HiveMind transports, in the community docs |
 
 ## License
 

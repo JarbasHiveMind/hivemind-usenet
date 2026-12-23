@@ -15,7 +15,7 @@ flowchart LR
     M -- "PGP frames" --> C[hivemind-core]
 ```
 
-**This transport does not carry a HiveMind session.** With hivemind-core 5.4.1a1 and hivemind-bus-client 1.3.4a1, the satellite handshake never completes and the server cannot send ([issue 19](https://github.com/JarbasHiveMind/hivemind-usenet/issues/19)). The bridge answers each question with an error text ([issue 20](https://github.com/JarbasHiveMind/hivemind-usenet/issues/20)).
+**This transport does not carry a HiveMind session.** With hivemind-core 5, the satellite handshake never completes and the server cannot send ([issue 19](https://github.com/JarbasHiveMind/hivemind-usenet/issues/19)). The bridge answers each question with an error text ([issue 20](https://github.com/JarbasHiveMind/hivemind-usenet/issues/20)).
 
 ## Quickstart
 
@@ -25,10 +25,7 @@ uv pip install --prerelease=allow hivemind-usenet
 uv run python -c "from remailers.keys import Credentials; print(Credentials('node.asc').pubkey)"
 ```
 
-```text
------BEGIN PGP PUBLIC KEY BLOCK-----
-...
-```
+The last command makes `node.asc` and prints the public key of this node. Run `chmod 600 node.asc`, because the file holds the private key.
 
 ## Pages
 
