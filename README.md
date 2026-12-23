@@ -54,8 +54,8 @@ local node  ◀──── UsenetCarrier (PGP + hSub frames) ────▶  p
   the standard-library `imghdr` module, which was removed in Python 3.13
   (PEP 594). The package is capped `>=3.10,<3.13`. See
   [the security docs](docs/security.md#python-312-ceiling--why).
-- A PGP identity per node. `remailers.Credentials` generates one automatically
-  at the configured `key_path` if it is missing.
+- A PGP key per node, made at the first start. See
+  [the key of a node](docs/security.md#the-key-of-a-node).
 - For each peer link, an out-of-band exchange of an **hSub passphrase** and the
   peer's **PGP public key** (see [first contact](#first-contact--hsub-addressing)).
 - Network access to a Usenet server that accepts anonymous posts. This defaults

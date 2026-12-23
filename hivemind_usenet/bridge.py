@@ -28,6 +28,7 @@ from remailers.keys import Credentials
 from usenet import UsenetServer
 
 from hivemind_usenet.carrier import UsenetCarrier, _KIND_NL
+from hivemind_usenet.keys import load_credentials
 
 
 # ---------------------------------------------------------------------------
@@ -310,7 +311,7 @@ def main() -> None:
     parser.add_argument("--poll-seconds", type=int, default=60)
     args = parser.parse_args()
 
-    creds = Credentials(args.key_path) if args.key_path else None
+    creds = load_credentials(args.key_path) if args.key_path else None
     server = UsenetServer(args.server_url)
 
     reply_pubkey = None

@@ -26,10 +26,10 @@ import time
 import threading
 
 from hivemind_bus_client.message import HiveMessage, HiveMessageType
-from remailers.keys import Credentials
 from usenet import UsenetServer
 
 from hivemind_usenet.carrier import UsenetCarrier, _KIND_HIVE
+from hivemind_usenet.keys import load_credentials
 from hivemind_usenet.wormhole import UsenetWormhole
 
 
@@ -51,7 +51,7 @@ def main():
                         help="Send a PING every poll cycle")
     args = parser.parse_args()
 
-    creds  = Credentials(args.key_path)
+    creds  = load_credentials(args.key_path)
     server = UsenetServer(args.server_url)
 
     with open(args.peer_pubkey) as fh:
