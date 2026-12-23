@@ -1,9 +1,9 @@
 # Security
 <!-- agent-hint
 covers: what protects a message and what the transport cannot do
-source: hivemind_usenet/carrier.py, hivemind_usenet/bridge.py
+source: hivemind_usenet/carrier.py, hivemind_usenet/bridge.py, hivemind_usenet/wormhole.py, hivemind_usenet/client.py
 generated: no
-verify: grep -q 'CHUNK_SIZE = 6_000' hivemind_usenet/carrier.py && grep -q '/tmp/hivemind_usenet' hivemind_usenet/wormhole.py && grep -q '/tmp/' docs/security.md
+verify: for n in wormhole client; do grep -q "/tmp/hivemind_usenet_$n.asc" hivemind_usenet/$n.py && tail -n +9 docs/security.md | grep -q "/tmp/hivemind_usenet_$n.asc" || exit 1; done
 see: reference.md
 -->
 
@@ -32,11 +32,13 @@ The bridge treats each post under the code word as a question. It sends no utter
 
 With `--key-path`, a person who has the code word and the public key of the bridge can ask. Without `--key-path`, the code word is enough. The bridge then reads clear text, and a subject that equals the code word matches too. In this mode the bridge keeps no list of the posts that it handled. It handles the same post again at each poll, while the post is among the latest 200 articles.
 
+With or without `--key-path`, a post does not prove that its sender knows the code word.
+
 ## What this transport cannot do
 
 - It does not complete a HiveMind handshake, so no Noise session protects a message.
 - The server cannot send a message to the satellite.
-- It does not sign frames. A message proves that the sender has the public key and the passphrase, not who the sender is.
+- It does not sign frames. A message does not prove who the sender is, and it does not prove that the sender knows the passphrase.
 - It does not resend a lost frame. A message with a missing frame never completes.
 - It keeps the list of received frames in memory only. After a restart, the carrier reads the matching frames in the poll window again.
 - It is slow: each node polls, and the default interval is 30 seconds (60 for the bridge).
