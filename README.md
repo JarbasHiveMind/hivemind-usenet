@@ -3,7 +3,7 @@
 covers: what the package is, what works, and how to install it
 source: pyproject.toml, hivemind_usenet/
 generated: no
-verify: grep -q 'requires-python = ">=3.10,<3.13"' pyproject.toml && sed '1,/-->/d' README.md | grep -q 'hivemind-usenet-wormhole' && grep -q 'hivemind-usenet-wormhole' pyproject.toml
+verify: grep -q 'requires-python = ">=3.10,<3.13"' pyproject.toml && tail -n +9 README.md | grep -q 'hivemind-usenet-wormhole' && grep -q 'hivemind-usenet-wormhole' pyproject.toml
 see: docs/index.md
 -->
 
@@ -18,7 +18,7 @@ uv venv --python 3.12
 uv pip install --prerelease=allow hivemind-usenet
 ```
 
-Use Python 3.11 or 3.12. The package accepts Python 3.10 to 3.12, and hivemind-core 5 needs 3.11 or later. Each release of the package is a prerelease, so keep `--prerelease=allow`.
+Use Python 3.11 or 3.12. The package accepts Python 3.10 to 3.12, and hivemind-core 5.4 needs 3.11 or later. Each release of the package is a prerelease, so keep `--prerelease=allow`.
 
 ## Quickstart
 

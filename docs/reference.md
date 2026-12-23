@@ -61,7 +61,7 @@ uv pip install --prerelease=allow -e ".[test]"
 uv run --no-project pytest tests/
 ```
 
-No test contacts a news server: a stub replaces it. The tests in `tests/e2e/` run a real server and client protocol over the real carrier. They do not use `UsenetWormhole` or `HiveMindUsenetClient`. The scripts in `examples/` need a live news server.
+No test contacts a news server: a stub replaces it. The tests in `tests/e2e/test_usenet_e2e.py` run a real server and client protocol over the real carrier. They do not use `UsenetWormhole` or `HiveMindUsenetClient`. The scripts in `examples/` need a live news server.
 
 ---
 [← Security](security.md) · [Home](index.md)

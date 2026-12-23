@@ -28,7 +28,7 @@ Do not add a client to the server with the access key `usenet-peer`, or with the
 
 ## The bridge
 
-A post under the code word becomes an utterance. All posters share one session, because the bridge gives no sender name.
+The bridge treats each post under the code word as a question. It sends no utterance to the server, because its request fails ([issue 20](https://github.com/JarbasHiveMind/hivemind-usenet/issues/20)). All posters share one session, because the bridge gives no sender name.
 
 With `--key-path`, a person who has the code word and the public key of the bridge can ask. Without `--key-path`, the code word is enough. The bridge then reads clear text, and a subject that equals the code word matches too. In this mode the bridge keeps no list of the posts that it handled. It handles the same post again at each poll, while the post is among the latest 200 articles.
 
