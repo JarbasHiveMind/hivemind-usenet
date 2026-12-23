@@ -67,7 +67,7 @@ hivemind-usenet-bridge \
     --hive-host 127.0.0.1 --hive-key my-key --hive-password 'correct-horse-battery-staple-42'
 ```
 
-`--my-secret` is the code word of the questions. `asker.asc` holds the public key of the person who asks.
+`--my-secret` is the code word of the questions. `asker.asc` holds the public key of the person who asks. That person needs the public key of the bridge. To make `bridge.asc` and to print its public key, run the commands of the [README](../README.md#quickstart) with `bridge.asc` in place of `node.asc`.
 
 Start hivemind-core first. The bridge posts no reply while it waits for its first connection to the server.
 

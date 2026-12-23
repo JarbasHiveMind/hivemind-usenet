@@ -13,7 +13,7 @@ This page shows the key exchange and the satellite client.
 
 ## Exchange keys first
 
-The two nodes agree on two passphrases, one for each direction, and exchange their PGP public keys by another channel. There is no key exchange inside the transport. The satellite and the server each make a key with the command of the [README](../README.md#quickstart). For the server, use the path of its [`key_path`](configure.md).
+The two nodes agree on two passphrases, one for each direction, and exchange their PGP public keys by another channel. There is no key exchange inside the transport. The satellite and the server each make a key with the command of the [README](../README.md#quickstart). In the commands, replace `node.asc` with the key path of the node: `satellite.asc` for the client below, and the [`key_path`](configure.md) of the server for the server.
 
 ## The client
 
