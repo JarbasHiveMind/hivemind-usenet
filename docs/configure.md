@@ -71,7 +71,7 @@ hivemind-usenet-bridge \
 
 Start hivemind-core first. The bridge posts no reply while it waits for its first connection to the server.
 
-With `--key-path`, the bridge reads only carrier frames of kind `nl` that are encrypted to its key. Without `--key-path`, it reads clear text. The package has no command that posts a question. A program posts one with `UsenetCarrier.send` and `kind="nl"`.
+With `--key-path`, the bridge handles only the posts that hold a carrier frame of kind `nl` in a PGP message. Without `--key-path`, it reads clear text. The package has no command that posts a question. A program posts one with `UsenetCarrier.send` and `kind="nl"`.
 
 Give the bridge `--key-path` and `--reply-pubkey`, so that the reply is encrypted. Without one of the two, the bridge posts the reply in clear text. The subject is then the value of `--reply-secret`, or `hivemind-reply` when you give none.
 
