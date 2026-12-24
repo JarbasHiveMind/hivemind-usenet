@@ -25,7 +25,8 @@ Config keys (passed as ``config`` dict or keyword arguments to __init__):
     my_secret    (str)  – hSub passphrase the hub posts with (we read these)
     hub_secret   (str)  – hSub passphrase we post with (hub reads these)
     hub_pubkey   (str)  – ASCII-armored PGP public key of the hub
-    key_path     (str)  – path for local Credentials auto-generation
+    key_path     (str)  – file of the private PGP key, made when missing (default:
+                          hivemind/hivemind_usenet_client.asc in the data directory of the user)
     server_url   (str)  – NNTP server hostname  (default: paganini.bofh.team)
     group        (str)  – newsgroup              (default: alt.anonymous.messages)
     poll_seconds (int)  – poll cadence           (default: 30)
@@ -60,10 +61,10 @@ from hivemind_bus_client.identity import NodeIdentity
 from hivemind_bus_client.message import HiveMessage, HiveMessageType
 from hivemind_bus_client.protocol import HiveMindSlaveProtocol
 
-from remailers.keys import Credentials
 from usenet import UsenetServer
 
 from hivemind_usenet.carrier import UsenetCarrier, _KIND_HIVE
+from hivemind_usenet.keys import load_credentials, load_default_credentials
 
 _USERAGENT = "HiveMindUsenetClientV1.0"
 
@@ -182,10 +183,11 @@ class HiveMindUsenetClient(threading.Thread):
     # ------------------------------------------------------------------
 
     def _build_carrier(self) -> UsenetCarrier:
-        key_path   = self.config.get("key_path", "/tmp/hivemind_usenet_client.asc")
+        key_path = self.config.get("key_path")
         server_url = self.config.get("server_url", "paganini.bofh.team")
         group      = self.config.get("group", "alt.anonymous.messages")
-        creds  = Credentials(key_path)
+        creds = (load_credentials(key_path) if key_path
+                 else load_default_credentials("hivemind_usenet_client.asc"))
         server = UsenetServer(server_url)
         return UsenetCarrier(creds, server, group=group)
 

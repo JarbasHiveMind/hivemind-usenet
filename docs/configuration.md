@@ -12,7 +12,7 @@ articles with `my_secret` and **post** with the peer's secret.
 | `--my-secret` | none | hSub passphrase you read with. |
 | `--peer-secret` | none | hSub passphrase you post with (peer reads this). |
 | `--peer-pubkey` | none | Path to the peer's ASCII-armored PGP public key. |
-| `--key-path` | `/tmp/hivemind_usenet_wormhole.asc` | Local PGP identity path (auto-generated if missing). |
+| `--key-path` | `~/.local/share/hivemind/hivemind_usenet_wormhole.asc` | [Private PGP key](security.md#the-key-of-a-node) of this node, made when missing. |
 | `--server-url` | `paganini.bofh.team` | NNTP server hostname. |
 | `--group` | `alt.anonymous.messages` | Newsgroup. |
 | `--poll-seconds` | `30` | Poll cadence in seconds. |
@@ -24,7 +24,7 @@ articles with `my_secret` and **post** with the peer's secret.
 | `--my-secret` | required | hSub passphrase / code word the bridge reads. |
 | `--reply-secret` | `""` | hSub passphrase used to post replies. |
 | `--reply-pubkey` | none | Path to the pubkey replies are encrypted to. |
-| `--key-path` | none | Local PGP identity path. |
+| `--key-path` | none | [Private PGP key](security.md#the-key-of-a-node) of this node, made when missing. Without it, the bridge reads and posts plain text. |
 | `--server-url` | `paganini.bofh.team` | NNTP server hostname. |
 | `--group` | `alt.anonymous.messages` | Newsgroup. |
 | `--hive-host` | `127.0.0.1` | Local hive (hivemind-core) host. |
@@ -40,7 +40,7 @@ articles with `my_secret` and **post** with the peer's secret.
 | `--my-secret` | none | hSub passphrase the hub posts with (the client reads these). |
 | `--hub-secret` | none | hSub passphrase the client posts with (the hub reads these). |
 | `--hub-pubkey` | none | Path to the hub's ASCII-armored PGP public key. |
-| `--key-path` | none | Local PGP identity path. |
+| `--key-path` | `~/.local/share/hivemind/hivemind_usenet_client.asc` | [Private PGP key](security.md#the-key-of-a-node) of this node, made when missing. |
 | `--server-url` | `paganini.bofh.team` | NNTP server hostname. |
 | `--group` | `alt.anonymous.messages` | Newsgroup. |
 | `--poll-seconds` | `30` | Poll cadence in seconds. |
