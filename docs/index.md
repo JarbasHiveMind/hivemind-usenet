@@ -1,26 +1,37 @@
-# hivemind-usenet
+# hivemind-usenet documentation
+<!-- agent-hint
+covers: the reading order of the docs and one line for each page
+source: docs/
+generated: no
+verify: diff <(ls docs/*.md | grep -v index.md | xargs -n1 basename | sort) <(grep -o '([a-z0-9-]*\.md)' docs/index.md | tr -d '()' | sort -u)
+see: ../README.md
+-->
 
-An experimental HiveMind transport over Usenet: anonymous, store-and-forward,
-censorship-resistant mesh links carried by `alt.anonymous.messages`.
+Move HiveMind messages between two nodes through a Usenet newsgroup.
 
-- [How it works](how-it-works.md)
-- [Components](components.md)
-- [Configuration](configuration.md)
-- [Security model](security.md): the two crypto layers, the threat model, and the Python 3.12 ceiling.
-- [Examples](examples.md)
-- [Testing & development](testing.md): running the offline suite and how the end-to-end carrier is faked.
+```mermaid
+flowchart LR
+    S[Satellite] -- "PGP frames" --> M[Newsgroup]
+    M -- "PGP frames" --> C[hivemind-core]
+```
 
-## Status
+**This transport does not carry a HiveMind session.** With hivemind-core 5, the satellite handshake never completes and the server cannot send ([issue 19](https://github.com/JarbasHiveMind/hivemind-usenet/issues/19)). The bridge answers each question with an error text ([issue 20](https://github.com/JarbasHiveMind/hivemind-usenet/issues/20)).
 
-Experimental. The carrier framing is fully offline-testable. The wormhole,
-bridge, and client run against live Usenet servers. Usenet is high-latency and
-poll-based, so this is a covert or control-plane link, or a fallback for
-unreachable nodes, not a real-time audio channel.
+## Quickstart
 
-## Where it sits
+```bash
+uv venv --python 3.12
+uv pip install --prerelease=allow hivemind-usenet
+uv run python -c "from remailers.keys import Credentials; print(Credentials('node.asc').pubkey)"
+```
 
-The transport swaps the HiveMind carrier for Usenet and keeps the HiveMind
-handshake and AES session on top, unchanged. A node posts PGP-encrypted,
-hSub-addressed articles to a newsgroup and polls for replies. The
-[hivemind-core](https://github.com/JarbasHiveMind/HiveMind-core) protocol layer
-is otherwise untouched.
+The last command makes `node.asc` and prints the public key of this node. Run `chmod 600 node.asc`, because the file holds the private key.
+
+## Pages
+
+| Page | What you get there |
+| :--- | :--- |
+| [Configure](configure.md) | the server plugin in hivemind-core, and the bridge |
+| [Connect a client](connect.md) | the satellite client and the key exchange |
+| [Security](security.md) | what protects a message, and what the transport cannot do |
+| [Reference](reference.md) | each option, key and the frame format |

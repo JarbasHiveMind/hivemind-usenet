@@ -1,82 +1,53 @@
-# Security model
+# Security
+<!-- agent-hint
+covers: what protects a message and what the transport cannot do
+source: hivemind_usenet/carrier.py, hivemind_usenet/bridge.py, hivemind_usenet/wormhole.py, hivemind_usenet/client.py
+generated: no
+verify: for n in wormhole client; do grep -q "/tmp/hivemind_usenet_$n.asc" hivemind_usenet/$n.py && tail -n +9 docs/security.md | grep -q "/tmp/hivemind_usenet_$n.asc" || exit 1; done
+see: reference.md
+-->
 
-hivemind-usenet stacks two independent crypto layers. Understanding the split is
-the key to reasoning about what is protected and against whom.
+This page states what protects a message and where the transport stops.
 
-```
-┌─ HiveMind session (end-to-end) ─────────────────────────────┐
-│  HELLO / HANDSHAKE  →  AES-GCM (or ChaCha20-Poly1305) session│
-│  the same handshake the WebSocket transport uses, unchanged  │
-└──────────────────────────────────────────────────────────────┘
-                          ▲ rides on top of ▼
-┌─ Usenet carrier (transport, per article) ───────────────────┐
-│  PGP encryption to the peer's public key                     │
-│  hSub addressing (hashed subject, shared passphrase)         │
-└──────────────────────────────────────────────────────────────┘
-                          ▲ posted to ▼
-                   alt.anonymous.messages
-```
+**This transport does not carry a HiveMind session.** With hivemind-core 5, the satellite handshake never completes and the server cannot send ([issue 19](https://github.com/JarbasHiveMind/hivemind-usenet/issues/19)). The bridge answers each question with an error text ([issue 20](https://github.com/JarbasHiveMind/hivemind-usenet/issues/20)).
 
-## Layer 1: Usenet carrier (transport)
+## Layers
 
-The carrier is the analogue of TLS for a WebSocket. Each article is:
+- **PGP.** The carrier encrypts each frame to the public key of the receiver. The PGP message names the key ID of the receiver, so a reader can group the articles of one receiver.
+- **hSub.** The subject of a carrier frame is a salted hash of the passphrase, so it does not show the passphrase. A reader can test a guess against it. Use a long passphrase.
 
-- **Encrypted with PGP** to the recipient's RSA public key (through
-  `remailers.keys.Credentials`, RSA-4096 by default). Only the holder of the
-  matching private key can decrypt it.
-- **Addressed with hSub**: the subject line is `create_hsub(peer_secret)`, a
-  hash of a shared passphrase. A receiver keeps only articles where
-  `match_hsub(subject, my_secret)` is true. The recipient stays *unlinkable*.
-  To any third party the subject is opaque, and only a holder of the secret
-  can tell which articles are theirs.
+No HiveMind encryption protects a message, because no session starts.
 
-hSub is **symmetric shared-secret**: both peers must agree on the passphrase
-and exchange PGP public keys out of band before the first post. There is no
-in-band key exchange in v1.
+## Keys
 
-## Layer 2: HiveMind session (end-to-end)
+The default key paths are `/tmp/hivemind_usenet_wormhole.asc` for the wormhole and `/tmp/hivemind_usenet_client.asc` for the client. The private key has no passphrase. With umask 022, other users of the machine can read the file. Set `key_path` to a private folder and run `chmod 600` on the file ([issue 22](https://github.com/JarbasHiveMind/hivemind-usenet/issues/22)).
 
-The HiveMind handshake and AES session key negotiation ride on top of the
-carrier *unchanged* from the WebSocket transport. HELLO and HANDSHAKE are
-ordinary `HiveMessage`s, serialized, chunked, PGP-encrypted, and posted like
-any other payload. Once the handshake completes, hivemind-core AES-encrypts
-every bus message **before** it reaches the carrier. So even an attacker who
-defeats the PGP layer, or a future bug in it, still faces the HiveMind session
-cipher.
+## The peer access key
 
-The `test_payload_is_encrypted_on_the_wire` end-to-end test asserts exactly
-this. A known plaintext marker placed in a bus utterance never appears in any
-article held by the (faked) news server.
+Do not add a client to the server with the access key `usenet-peer`, or with the value of `peer_id`. The wormhole does not run the HiveMind handshake.
 
-## Threat model: what each layer buys you
+## The bridge
 
-| Adversary | Mitigation |
-|-----------|------------|
-| Passive newsgroup reader | PGP hides content. hSub hides the recipient. |
-| News server operator | The same protection applies: the operator sees opaque ciphertext under opaque subjects. |
-| Defeats or strips the PGP layer | The HiveMind AES session still protects bus payloads. |
-| Wants to inject a forged bus message | The HiveMind handshake authenticates the session. ACLs (`allowed_types`) gate what a satellite may inject. |
-| Network-level observer of your IP | You only ever talk to a public news server, with no direct peer connection, no shared IP, and no registered account on anon-post servers. |
+The bridge treats each post under the code word as a question. It sends no utterance to the server, because its request fails ([issue 20](https://github.com/JarbasHiveMind/hivemind-usenet/issues/20)). All posters share one session, because the bridge gives no sender name.
 
-What it does **not** give you: low latency, delivery guarantees, or resistance
-to traffic analysis of *volume and timing* on the newsgroup. Treat it as a
-covert, control-plane, or fallback link.
+With `--key-path`, the bridge reads PGP messages. Do not rely on the code word or on the public key of the bridge to limit who can ask. Without `--key-path`, the code word is enough. The bridge then reads clear text, and a subject that equals the code word matches too. In this mode the bridge keeps no list of the posts that it handled. It handles the same post again at each poll, while the post is among the latest 200 articles.
 
-## Python 3.12 ceiling: why
+Without `--key-path` or without `--reply-pubkey`, the bridge posts its reply in clear text. The subject is then the value of `--reply-secret` itself, or `hivemind-reply` when you give none ([issue 20](https://github.com/JarbasHiveMind/hivemind-usenet/issues/20)). Give the bridge `--key-path` and `--reply-pubkey`.
 
-The package is capped at `requires-python = ">=3.10,<3.13"`, and the CI matrix
-covers `3.10 / 3.11 / 3.12`.
+With or without `--key-path`, a post does not prove that its sender knows the code word.
 
-The carrier's PGP crypto comes from `remailers`, which depends on **PGPy**.
-PGPy imports the standard-library **`imghdr`** module, and `imghdr` was
-**removed in Python 3.13** (PEP 594). On 3.13+ the import fails at load time,
-so the whole carrier is unusable.
+## What this transport cannot do
 
-The cap is therefore a hard transitive constraint, not a policy choice.
-Supporting 3.13+ would require migrating off PGPy, which is out of scope for
-this repo. The `license_check` and `pip_audit` CI jobs are pinned to Python
-3.12 and exclude the git-installed `usenet`, `remailers`, and self packages so
-they stay green under the same ceiling.
+- It does not complete a HiveMind handshake, so no Noise session protects a message.
+- The server cannot send a message to the satellite.
+- It does not sign frames. A message does not prove who the sender is, and it does not prove that the sender knows the passphrase.
+- It does not resend a lost frame. A message with a missing frame never completes.
+- It keeps the list of received frames in memory only. After a restart, the carrier reads the matching frames in the poll window again.
+- It is slow: each node polls, and the default interval is 30 seconds (60 for the bridge).
+- It does not use TLS. The NNTP connection is plain, so the network sees which server and group you use.
+- It reads only the latest `poll_limit` articles (200) of the group. In a busy group, an article can pass between two polls.
+- After one failed connection to the news server, the server object stays unused until a restart.
+- It does not delete articles. They stay public as long as the server keeps them.
 
 ---
-[← Configuration](configuration.md) · [Home](index.md) · [Examples →](examples.md)
+[← Connect a client](connect.md) · [Home](index.md) · [Reference →](reference.md)
